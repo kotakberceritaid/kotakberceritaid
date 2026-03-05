@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kirim Cerita</title>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+body{min-height:100vh;background:linear-gradient(135deg,#667eea,#764ba2);display:flex;justify-content:center;align-items:center;padding:20px;}
+.container{background:white;padding:30px;border-radius:25px;box-shadow:0 30px 60px rgba(0,0,0,0.2);width:100%;max-width:480px;position:relative;animation:fadeIn 0.6s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+h1{text-align:center;margin-bottom:5px}.icon{text-align:center;font-size:45px;margin-bottom:10px}.subtitle{text-align:center;color:#666;margin-bottom:20px;font-size:14px}
+.topic-box{background:linear-gradient(135deg,#f0f3ff,#e5e9ff);padding:18px;border-radius:18px;margin-bottom:20px;text-align:center;transition:0.3s;}
+#dailyTopic{font-weight:600;color:#444;margin-top:8px;margin-bottom:10px;min-height:40px;}
+#countdown{font-size:13px;color:#764ba2;}
+#globalAnnouncement{display:none;padding:10px;margin-bottom:15px;border-radius:10px;background:#fffae6;color:#a66a00;font-weight:600;text-align:center;}
+.form-group{margin-bottom:15px}label{display:block;margin-bottom:6px;font-weight:600;font-size:14px}.optional{font-weight:400;color:#888;font-size:12px}
+input,textarea{width:100%;padding:12px;border:2px solid #e1e1e1;border-radius:12px;font-size:15px;transition:0.3s;}
+input:focus,textarea:focus{outline:none;border-color:#667eea;box-shadow:0 0 8px rgba(102,126,234,0.3);}
+textarea{height:150px;resize:vertical}
+button{width:100%;padding:14px;background:linear-gradient(135deg,#667eea,#764ba2);color:white;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;transition:0.3s;margin-top:10px;}
+button:hover{transform:scale(1.02)}button:disabled{background:#ccc}
+.admin-toggle{text-align:center;font-size:12px;margin-top:15px;color:#999;cursor:pointer;}
+.admin-panel{display:none;margin-top:20px;padding:15px;border-radius:15px;background:#f7f7f7;animation:fadeIn 0.3s ease;}
+.admin-panel h3{margin-bottom:10px;text-align:center}
+.admin-section{margin-bottom:15px;padding:10px;background:#e3e3e3;border-radius:10px;}
+.switch {position:relative;display:inline-block;width:50px;height:24px;}
+.switch input {opacity:0;width:0;height:0;}
+.slider {position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background-color:#ccc;transition:.4s;border-radius:24px;}
+.slider:before {position:absolute;content:"";height:18px;width:18px;left:3px;bottom:3px;background-color:white;transition:.4s;border-radius:50%;}
+input:checked + .slider {background:linear-gradient(135deg,#667eea,#764ba2);}
+input:checked + .slider:before {transform:translateX(26px);}
+#maintenanceBanner{display:none;padding:15px;margin-bottom:15px;border-radius:10px;background:#ffcccc;color:#900;font-weight:600;text-align:center;}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<div class="icon">📝</div>
+<h1>Kirim Cerita</h1>
+<p class="subtitle">Tulis cerita kamu di sini</p>
+
+<div class="topic-box">
+<h3>📌 Topik Hari Ini</h3>
+<p id="dailyTopic"></p>
+<div id="countdown"></div>
+</div>
+
+<div id="globalAnnouncement"></div>
+<div id="maintenanceBanner">⚠️ Website sedang maintenance. Mohon coba lagi nanti.<br>Waktu tersisa: <span id="maintenanceCountdown"></span></div>
+
+<form id="storyForm">
+<div class="form-group">
+<label>Nama <span class="optional">(Opsional - boleh pakai pseudonym)</span></label>
+<input type="text" id="name">
+</div>
+
+<div class="form-group">
+<label>Email <span class="optional">(Opsional)</span></label>
+<input type="email" id="email">
+</div>
+
+<div class="form-group">
+<label>Cerita</label>
+<textarea id="story" required></textarea>
+</div>
+
+<button type="submit" id="submitBtn">Kirim Cerita ✉️</button>
+</form>
+
+<div class="admin-toggle" onclick="toggleLogin()">⚙ Admin Panel</div>
+
+<div class="admin-panel" id="adminPanel">
+<h3>Admin Panel</h3>
+<input type="password" id="adminPass" placeholder="Masukkan password">
+<button onclick="loginAdmin()">Login</button>
+
+<div id="adminContent" style="display:none;margin-top:10px;">
+
+<div class="admin-section">
+<h4>1️⃣ Toggle Maintenance</h4>
+<label class="switch">
+<input type="checkbox" id="maintenanceSwitch" onchange="toggleMaintenance(this.checked)">
+<span class="slider"></span>
+</label>
+<p>Status: <span id="maintenanceStatus"></span></p>
+<input type="number" id="maintenanceMinutes" placeholder="Durasi maintenance (menit)" style="width:100%;margin-top:5px;">
+<input type="time" id="maintenanceTime" style="width:100%;margin-top:5px;">
+</div>
+
+<div class="admin-section">
+<h4>2️⃣ Tutup/Buka Form Kirim Cerita</h4>
+<label class="switch">
+<input type="checkbox" id="formSwitch" onchange="toggleForm(this.checked)">
+<span class="slider"></span>
+</label>
+<p>Status Form: <span id="formStatusAdmin"></span></p>
+</div>
+
+<div class="admin-section">
+<h4>3️⃣ Tambah Topik Baru</h4>
+<textarea id="newTopic" placeholder="Tambah topik baru..."></textarea>
+<button onclick="addTopic()">Tambah Topik</button>
+</div>
+
+<div class="admin-section">
+<h4>4️⃣ Pengumuman Global</h4>
+<textarea id="announcementText" placeholder="Tulis pengumuman global..."></textarea>
+<button onclick="setAnnouncement()">Set Pengumuman</button>
+<button onclick="clearAnnouncement()">Hapus Pengumuman</button>
+</div>
+
+</div>
+</div>
+</div>
+
+<script>
+// EMAILJS INIT
+emailjs.init("wg3WpQDAivcY2SvcM");
+
+// PASSWORD ADMIN
+const ADMIN_PASSWORD="ADMIN_KOTAKCURHAT.ID";
+
+// ===== TOPIK HARIAN =====
+let topics=JSON.parse(localStorage.getItem("topics"))||[
+"Ceritakan pengalaman tentang bullying yang pernah kamu lihat atau alami.",
+"Pengalaman paling memalukan dalam hidupmu."
+];
+let used=JSON.parse(localStorage.getItem("used"))||[];
+
+function generateTopic(){
+const today=new Date().toDateString();
+const firstDay=localStorage.getItem("firstDay")||today;
+localStorage.setItem("firstDay",firstDay);
+if(localStorage.getItem("lastDate")!==today){
+if(topics.length===0){topics=used;used=[];}
+const random=Math.floor(Math.random()*topics.length);
+const selected=topics.splice(random,1)[0];
+used.push(selected);
+localStorage.setItem("topics",JSON.stringify(topics));
+localStorage.setItem("used",JSON.stringify(used));
+localStorage.setItem("todayTopic",selected);
+localStorage.setItem("lastDate",today);
+}
+document.getElementById("dailyTopic").textContent=localStorage.getItem("todayTopic");
+}
+generateTopic();
+
+// ===== COUNTDOWN TOPIK =====
+function updateCountdown(){
+const now=new Date();
+const tomorrow=new Date();
+tomorrow.setHours(24,0,0,0);
+const diff=tomorrow-now;
+const h=Math.floor(diff/3600000);
+const m=Math.floor((diff%3600000)/60000);
+const s=Math.floor((diff%60000)/1000);
+document.getElementById("countdown").textContent=`Topik baru dalam ${h}j ${m}m ${s}s`;
+}
+setInterval(updateCountdown,1000);
+updateCountdown();
+
+// ===== ADMIN PANEL =====
+function toggleLogin(){
+const panel=document.getElementById("adminPanel");
+panel.style.display=panel.style.display==="block"?"none":"block";
+}
+function loginAdmin(){
+const pass=document.getElementById("adminPass").value;
+if(pass===ADMIN_PASSWORD){
+document.getElementById("adminContent").style.display="block";
+Swal.fire("Login berhasil!");
+loadAdminStatus();
+}else{
+Swal.fire("Password salah!");
+}
+}
+
+// ===== ADMIN FUNCTIONS =====
+function addTopic(){
+const val=document.getElementById("newTopic").value;
+if(val.trim()!==""){
+topics.push(val);
+localStorage.setItem("topics",JSON.stringify(topics));
+document.getElementById("newTopic").value="";
+Swal.fire("Topik ditambahkan!");
+}
+}
+
+// ===== PENGUMUMAN GLOBAL =====
+function setAnnouncement(){
+  const text = document.getElementById("announcementText").value.trim();
+  if(text){
+    localStorage.setItem("globalAnnouncement", text);
+    document.getElementById("globalAnnouncement").textContent = text;
+    document.getElementById("globalAnnouncement").style.display = "block";
+    Swal.fire("Pengumuman diset!");
+  }
+}
+function clearAnnouncement(){
+  localStorage.removeItem("globalAnnouncement");
+  document.getElementById("globalAnnouncement").style.display = "none";
+  Swal.fire("Pengumuman dihapus!");
+}
+window.addEventListener("load",()=>{
+  const ann = localStorage.getItem("globalAnnouncement");
+  if(ann){
+    document.getElementById("globalAnnouncement").textContent = ann;
+    document.getElementById("globalAnnouncement").style.display = "block";
+  }
+});
+
+// ===== MAINTENANCE =====
+let maintenanceTimer;
+
+function updateFormDisplay(){
+const maintenance = localStorage.getItem("maintenanceMode")==="true";
+const formClosed = localStorage.getItem("formClosed")==="true";
+const form = document.getElementById("storyForm");
+const banner = document.getElementById("maintenanceBanner");
+
+if(maintenance){
+form.style.display="none";banner.style.display="block";
+}else{
+form.style.display=formClosed?"none":"block";banner.style.display="none";
+}
+document.getElementById("maintenanceSwitch").checked = maintenance;
+document.getElementById("formSwitch").checked = !formClosed;
+document.getElementById("maintenanceStatus").textContent = maintenance ? "AKTIF 🚧" : "NONAKTIF ✅";
+document.getElementById("formStatusAdmin").textContent = formClosed ? "TUTUP 🚫" : "TERBUKA ✅";
+}
+
+function toggleMaintenance(val){
+let endTime;
+const minutes=parseInt(document.getElementById("maintenanceMinutes").value)||0;
+const timeInput=document.getElementById("maintenanceTime").value;
+if(val){
+if(timeInput){
+const [h,m]=timeInput.split(":").map(Number);
+const now=new Date();
+const target=new Date();
+target.setHours(h, m, 0, 0);
+if(target<now) target.setDate(target.getDate()+1);
+endTime=target.getTime();
+}else if(minutes>0){
+endTime=new Date().getTime()+minutes*60000;
+}else{
+endTime=new Date().getTime()+60000;
+}
+localStorage.setItem("maintenanceEndTime",endTime);
+}
+localStorage.setItem("maintenanceMode",val);
+updateFormDisplay();
+Swal.fire(`Maintenance ${val?"diaktifkan 🚧":"dinonaktifkan ✅"}`);
+startMaintenanceCountdown();
+}
+
+function startMaintenanceCountdown(){
+clearInterval(maintenanceTimer);
+if(localStorage.getItem("maintenanceMode")==="true"){
+maintenanceTimer=setInterval(()=>{
+const endTime=parseInt(localStorage.getItem("maintenanceEndTime"))||0;
+const now=new Date().getTime();
+let diff=endTime-now;
+if(diff<=0){
+localStorage.setItem("maintenanceMode","false");
+updateFormDisplay();
+clearInterval(maintenanceTimer);
+document.getElementById("maintenanceCountdown").textContent="Selesai ✅";
+return;
+}
+const m=Math.floor(diff/60000);
+const s=Math.floor((diff%60000)/1000);
+document.getElementById("maintenanceCountdown").textContent=`${m}m ${s}s`;
+},1000);
+}else{
+document.getElementById("maintenanceCountdown").textContent="";
+}
+}
+
+function toggleForm(open){
+localStorage.setItem("formClosed",!open);
+updateFormDisplay();
+Swal.fire(`Form ${open?"dibuka ✅":"ditutup 🚫"}`);
+}
+
+// ===== LOAD ADMIN STATUS =====
+function loadAdminStatus(){updateFormDisplay();startMaintenanceCountdown();}
+
+// ===== FILTER KATA KASAR LIVE =====
+const blockedWords = ["kontol","memek","pepek"];
+document.getElementById('storyForm').addEventListener('input',function(){
+let story=document.getElementById('story').value.toLowerCase();
+for(const word of blockedWords){
+if(story.includes(word)){
+document.getElementById('story').value=story.replace(new RegExp(word,"gi"),"*".repeat(word.length));
+Swal.fire("Maaf, kata yang digunakan tidak diperbolehkan 😔");
+}
+}
+});
+
+// ===== KIRIM EMAIL =====
+document.getElementById('storyForm').addEventListener('submit',function(e){
+e.preventDefault();
+const btn=document.getElementById('submitBtn');
+btn.disabled=true;
+btn.textContent='Mengirim...';
+
+const name=document.getElementById('name').value||'Anonymous';
+const email=document.getElementById('email').value||'Tidak ada';
+let story=document.getElementById('story').value;
+
+emailjs.send('service_7fxi21q','template_uo4b49c',{
+from_name:name,
+from_email:email,
+message:story
+})
+.then(()=>{Swal.fire({icon:'success',title:'Berhasil!',text:'Cerita terkirim 😊'});this.reset();})
+.catch(()=>{Swal.fire({icon:'error',title:'Gagal!',text:'Coba lagi ya 😔'});})
+.finally(()=>{btn.disabled=false;btn.textContent='Kirim Cerita ✉️';});
+});
+
+window.addEventListener("load",updateFormDisplay);
+</script>
+
+</body>
+</html>
